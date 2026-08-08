@@ -1,0 +1,12 @@
+numpy
+pandas
+matplotlib
+seaborn
+mplsoccer
+highlight_text
+soccerplots
+plotly
+PyPDF2
+openpyxl
+statsbombpy
+pyarrow
