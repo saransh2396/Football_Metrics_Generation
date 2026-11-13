@@ -149,29 +149,137 @@ def add_defensive_counter_metrics(teams_new_data_df, new_data_df):
     return pd.merge(teams_new_data_df, def_actions_lead_to_counter, on="Team", how="left")
 
 
+# def add_team_sequence_summary(teams_new_data_df, new_data_df):
+#     """Count passing-sequence/turnover/rapid-play events by team (cell 41)."""
+#     flag_dfs = {
+#         "Passing_Sequence": new_data_df[new_data_df["Passing_Sequence_Start"] == True],
+#         "Buildup_Play_Sequence": new_data_df[new_data_df["Buildup_play_sequence_start"] == True],
+#         "Shot_Ending_Passing_Sequence": new_data_df[new_data_df["Shot_ending_passing_sequence"] == True],
+#         "Goal_Ending_Passing_Sequence": new_data_df[new_data_df["Goal_ending_passing_sequence"] == True],
+#         "High_Turnovers": new_data_df[new_data_df["high_turnovers"] == True],
+#         "Rapid_Plays": new_data_df[new_data_df["Rapid_Plays"] == True],
+#         "Assisted_Shots": new_data_df[new_data_df["Assisted_Shots"] == True],
+#         "Buildup_Play_Sequence_End": new_data_df[new_data_df["Buildup_play_sequence_end"] == True],
+#         "Passing_Sequence_Disrupted_by_Def_Actions": new_data_df[new_data_df["Passing_Sequence_Disrupted_by_def_actions"] == True],
+#     }
+#
+#     rows = []
+#     for team in teams_new_data_df["Team"].unique():
+#         row = {"Team": team}
+#         for col_name, flagged_df in flag_dfs.items():
+#             row[col_name] = (flagged_df["team"] == team).sum()
+#         rows.append(row)
+#
+#     summary_df = pd.DataFrame(rows)
+#     return pd.merge(teams_new_data_df, summary_df, on="Team", how="left")
+
+
 def add_team_sequence_summary(teams_new_data_df, new_data_df):
-    """Count passing-sequence/turnover/rapid-play events by team (cell 41)."""
+    """Summarize passing sequences, turnovers, rapid plays and pressing metrics by team."""
+
+    # 1. Event-based flags
     flag_dfs = {
-        "Passing_Sequence": new_data_df[new_data_df["Passing_Sequence_Start"] == True],
-        "Buildup_Play_Sequence": new_data_df[new_data_df["Buildup_play_sequence_start"] == True],
-        "Shot_Ending_Passing_Sequence": new_data_df[new_data_df["Shot_ending_passing_sequence"] == True],
-        "Goal_Ending_Passing_Sequence": new_data_df[new_data_df["Goal_ending_passing_sequence"] == True],
-        "High_Turnovers": new_data_df[new_data_df["high_turnovers"] == True],
-        "Rapid_Plays": new_data_df[new_data_df["Rapid_Plays"] == True],
-        "Assisted_Shots": new_data_df[new_data_df["Assisted_Shots"] == True],
-        "Buildup_Play_Sequence_End": new_data_df[new_data_df["Buildup_play_sequence_end"] == True],
-        "Passing_Sequence_Disrupted_by_Def_Actions": new_data_df[new_data_df["Passing_Sequence_Disrupted_by_def_actions"] == True],
+        "Passing_Sequence": new_data_df[
+            new_data_df["Passing_Sequence_Start"] == True
+        ],
+        "Buildup_Play_Sequence": new_data_df[
+            new_data_df["Buildup_play_sequence_start"] == True
+        ],
+        "Shot_Ending_Passing_Sequence": new_data_df[
+            new_data_df["Shot_ending_passing_sequence"] == True
+        ],
+        "Goal_Ending_Passing_Sequence": new_data_df[
+            new_data_df["Goal_ending_passing_sequence"] == True
+        ],
+        "High_Turnovers": new_data_df[
+            new_data_df["high_turnovers"] == True
+        ],
+        "Rapid_Plays": new_data_df[
+            new_data_df["Rapid_Plays"] == True
+        ],
+        "Assisted_Shots": new_data_df[
+            new_data_df["Assisted_Shots"] == True
+        ],
+        "Buildup_Play_Sequence_End": new_data_df[
+            new_data_df["Buildup_play_sequence_end"] == True
+        ],
+        "Passing_Sequence_Disrupted_by_Def_Actions": new_data_df[
+            new_data_df["Passing_Sequence_Disrupted_by_def_actions"] == True
+        ],
     }
 
+    # 2. Count sequence and event flags by team
     rows = []
+
     for team in teams_new_data_df["Team"].unique():
         row = {"Team": team}
+
         for col_name, flagged_df in flag_dfs.items():
             row[col_name] = (flagged_df["team"] == team).sum()
+
         rows.append(row)
 
     summary_df = pd.DataFrame(rows)
-    return pd.merge(teams_new_data_df, summary_df, on="Team", how="left")
+
+    # 3. Additional metrics using SUM
+    sum_metrics = [
+        "Pressure_Event",
+        "Pressure_in_Opp_Final_Third",
+        "Possession_Loss",
+        "Regain_Event",
+        "Press_Recovery",
+        "Loss_Recovered_5s_Opp_Half",
+    ]
+
+    # 4. Additional metrics using MEAN
+    mean_metrics = [
+        "Time_to_First_Pressure",
+        "Regain_First_Pass_Forward_m",
+        "Territory_Gain_10s_m",
+        "Regain_To_Shot_s",
+        "SPR_%",
+        "P_FT_per_100_Opp_Passes",
+        "Press_Intensity",
+    ]
+
+    # 5. Aggregate metrics by team
+    available_sum_metrics = [
+        col for col in sum_metrics if col in new_data_df.columns
+    ]
+
+    available_mean_metrics = [
+        col for col in mean_metrics if col in new_data_df.columns
+    ]
+
+    sum_summary = (
+        new_data_df.groupby("team")[available_sum_metrics]
+        .sum()
+        .reset_index()
+        .rename(columns={"team": "Team"})
+    )
+
+    mean_summary = (
+        new_data_df.groupby("team")[available_mean_metrics]
+        .mean()
+        .reset_index()
+        .rename(columns={"team": "Team"})
+    )
+
+    # 6. Merge all summaries
+    summary_df = summary_df.merge(
+        sum_summary, on="Team", how="left"
+    )
+
+    summary_df = summary_df.merge(
+        mean_summary, on="Team", how="left"
+    )
+
+    # 7. Merge with original team dataframe
+    teams_new_data_df = teams_new_data_df.merge(
+        summary_df, on="Team", how="left"
+    )
+
+    return teams_new_data_df
 
 
 def add_player_sequence_summary(players_new_data_df, new_data_df):

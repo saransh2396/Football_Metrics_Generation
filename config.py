@@ -15,7 +15,7 @@ from pathlib import Path
 
 # Folder containing one Excel file per match, exported from Scoresway.
 # (was: os.chdir(r'D:\Leagues Data\League data\Scoresway\FIFA_World_Cup'))
-RAW_MATCH_DATA_DIR = Path(r"D:\Leagues Data\League data\Scoresway\2025_26_Season\La_Liga_scoresway_2025_26")
+RAW_MATCH_DATA_DIR = Path(r"D:\Leagues Data\League data\Scoresway\2026_27_Season\EPL_scoresway_2026_27")
 
 # CSV holding the Opta-style 12x16(ish) xT grid.
 # (was: os.chdir(r'D:\Notebooks\Analysis\Opta'); pd.read_csv('xT_Grid.csv'))
